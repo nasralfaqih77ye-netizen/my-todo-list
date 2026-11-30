@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My To-Do List</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 40px auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 38px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        input,
+        select,
+        button {
+            padding: 11px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            color: white;
+            font-weight: bold;
+        }
+
+        .add-button {
+            background: #2563eb;
+        }
+
+        .complete-button {
+            background: #16a34a;
+        }
+
+        .update-button {
+            background: #f59e0b;
+        }
+
+        .delete-button {
+            background: #dc2626;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .task {
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .task:last-child {
+            border-bottom: none;
+        }
+
+        .task-info {
+            margin-bottom: 15px;
+        }
+
+        .task-info h3 {
+            margin-bottom: 8px;
+        }
+
+        .task-info p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: #777;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .update-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 30px;
+        }
+
+        @media (max-width: 800px) {
+
+            .form-grid,
+            .update-form {
+                grid-template-columns: 1fr;
+            }
+
+            .task-actions {
+                width: 100%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div style="background:#172554;padding:14px 5%;display:flex;gap:18px;flex-wrap:wrap;justify-content:center">
+{% for label, endpoint in navigation_pages %}<a href="{{ url_for(endpoint) }}" style="color:white;text-decoration:none;font-weight:bold">{{ label }}</a>{% endfor %}
+</div>
+<div class="container">
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}<div role="status" style="padding:12px;margin-bottom:12px;border-radius:8px;background:{{ '#dcfce7' if category == 'success' else '#fee2e2' }};color:{{ '#166534' if category == 'success' else '#991b1b' }}">{{ message }}</div>{% endfor %}
+{% endwith %}
+
+
+    <!-- Header -->
+
+    <div class="header">
+
+        <h1>My To-Do List</h1>
+
+        <p>
+            Manage your tasks easily
+        </p>
+
+    </div>
+
+
+    <!-- Add Task -->
+
+    <div class="card">
+
+        <h2>Add New Task</h2>
+
+        <br>
+
+        <form
+            action="{{ url_for('add') }}"
+            method="POST"
+        >
+
+            <div class="form-grid">
+
+                <input
+                    type="text"
+                    name="task"
+                    placeholder="Task description"
+                    required
+                >
+
+                <input
+                    type="date"
+                    name="due_date"
+                >
+
+                <select name="priority">
+
+                    {% for priority in priorities %}
+
+                        <option
+                            value="{{ priority }}"
+                            {% if priority == "Medium" %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ priority }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+
+                <select name="category">
+
+                    {% for category in categories %}
+
+                        <option value="{{ category }}">
+                            {{ category }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <br>
+
+            <button
+                type="submit"
+                class="add-button"
+            >
+                Add Task
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- Tasks -->
+
+    <div class="card">
+
+        <h2>Your Tasks</h2>
+
+
+        {% if tasks %}
+
+            {% for task in tasks %}
+
+                <div class="task">
+
+
+                    <!-- Task information -->
+
+                    <div class="task-info">
+
+                        <h3
+                            {% if task[2] == 1 %}
+                                class="completed"
+                            {% endif %}
+                        >
+
+                            {{ task[1] }}
+
+                        </h3>
+
+
+                        <p>
+
+                            Status:
+
+                            {% if task[2] == 1 %}
+
+                                Completed
+
+                            {% else %}
+
+                                Pending
+
+                            {% endif %}
+
+                            |
+
+                            Priority:
+                            {{ task[4] }}
+
+                            |
+
+                            Category:
+                            {{ task[5] }}
+
+                            |
+
+                            Due:
+                            {{ task[3] or "None" }}
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- Complete / Delete -->
+
+                    <div class="task-actions">
+
+
+                        {% if task[2] == 0 %}
+
+                            <form
+                                action="{{ url_for('complete', task_id=task[0]) }}"
+                                method="POST"
+                            >
+
+                                <button
+                                    type="submit"
+                                    class="complete-button"
+                                >
+                                    Complete
+                                </button>
+
+                            </form>
+
+                        {% else %}
+                            <form action="{{ url_for('reopen', task_id=task[0]) }}" method="POST">
+                                <button type="submit" class="update-button">Reopen</button>
+                            </form>
+                        {% endif %}
+
+
+                        <form
+                            action="{{ url_for('delete', task_id=task[0]) }}"
+                            method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this task?')"
+                        >
+
+                            <button
+                                type="submit"
+                                class="delete-button"
+                            >
+                                Delete
+                            </button>
+
+                        </form>
+
+                    </div>
+
+
+                    <!-- Update -->
+
+                    <form
+                        action="{{ url_for('update', task_id=task[0]) }}"
+                        method="POST"
+                        class="update-form"
+                    >
+
+                        <input
+                            type="text"
+                            name="task"
+                            value="{{ task[1] }}"
+                            required
+                        >
+
+
+                        <input type="date" name="due_date" value="{{ task[3] or '' }}" aria-label="Due date">
+
+                        <select name="priority">
+
+                            {% for priority in priorities %}
+
+                                <option
+                                    value="{{ priority }}"
+                                    {% if task[4] == priority %}
+                                        selected
+                                    {% endif %}
+                                >
+                                    {{ priority }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+
+                        <select name="category">
+
+                            {% for category in categories %}
+
+                                <option
+                                    value="{{ category }}"
+                                    {% if task[5] == category %}
+                                        selected
+                                    {% endif %}
+                                >
+                                    {{ category }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+
+                        <button
+                            type="submit"
+                            class="update-button"
+                        >
+                            Update
+                        </button>
+
+                    </form>
+
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty">
+
+                No tasks yet.
+
+            </div>
+
+        {% endif %}
+
+
+    </div>
+
+
+</div>
+
+</body>
+
+</html>

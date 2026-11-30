@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Tasks | My To-Do List</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#172033;font-family:Arial,sans-serif}
+.topbar{background:#172554;color:white;padding:24px 5%;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.topbar h1{margin:0;font-size:27px}.topbar p{margin:7px 0 0;color:#cbd5e1}
+.topbar a,.back{color:white;text-decoration:none;background:#334e86;padding:11px 16px;border-radius:8px}
+main{max-width:1200px;margin:35px auto;padding:0 20px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.stat,.panel{background:white;border-radius:13px;padding:20px;box-shadow:0 5px 18px #0f172a0d}
+.stat span{display:block;color:#64748b;font-size:13px}.stat strong{display:block;font-size:30px;margin-top:8px}
+.panel h2{margin:0 0 18px;font-size:20px}
+table{width:100%;border-collapse:collapse;min-width:850px}th{text-align:left;background:#f1f5f9;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+th,td{padding:15px 12px;border-bottom:1px solid #e8edf4;vertical-align:middle}
+.taskname{font-weight:700}.muted{color:#64748b;font-size:13px}
+.pill{display:inline-block;padding:6px 10px;border-radius:20px;background:#e0e7ff;color:#3730a3;font-size:12px}
+.done{background:#dcfce7;color:#166534}.pending{background:#fef3c7;color:#92400e}
+.actions{display:flex;gap:7px;align-items:center}.actions form{margin:0}
+button{border:0;border-radius:7px;padding:9px 11px;color:white;font-weight:700;cursor:pointer}
+.edit{background:#2563eb}.delete{background:#dc2626}
+.editbox{display:grid;grid-template-columns:minmax(150px,2fr) 1fr 1fr auto;gap:7px;margin-top:9px}
+input,select{min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:7px;background:white}
+.save{background:#0f766e}
+.table-wrap{overflow-x:auto}.empty{text-align:center;padding:35px;color:#64748b}
+@media(max-width:700px){.summary{grid-template-columns:1fr}.topbar h1{font-size:22px}.editbox{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+<div><h1>Task Management Center</h1><p>Review, edit and organize your tasks</p></div>
+<a href="{{ url_for('home') }}">← Back to Dashboard</a>
+</header>
+<nav style="background:#1e3a8a;padding:13px 5%;display:flex;gap:18px;flex-wrap:wrap">{% for label, endpoint in navigation_pages %}<a style="color:white;text-decoration:none" href="{{ url_for(endpoint) }}">{{ label }}</a>{% endfor %}</nav>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div style="max-width:1200px;margin:12px auto;padding:12px 20px;border-radius:8px;background:{{ '#dcfce7' if category == 'success' else '#fee2e2' }};color:{{ '#166534' if category == 'success' else '#991b1b' }}">{{ message }}</div>{% endfor %}{% endwith %}
+<main>
+<section class="summary">
+<div class="stat"><span>ALL TASKS</span><strong>{{ tasks|length }}</strong></div>
+<div class="stat"><span>COMPLETED</span><strong>{{ tasks|selectattr(2, 'equalto', 1)|list|length }}</strong></div>
+<div class="stat"><span>PENDING</span><strong>{{ tasks|selectattr(2, 'equalto', 0)|list|length }}</strong></div>
+</section>
+<section class="panel">
+<h2>Manage Your Tasks</h2>
+{% if tasks %}
+<div class="table-wrap"><table>
+<thead><tr><th>Task</th><th>Priority</th><th>Category</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>
+{% for task in tasks %}
+<tr>
+<td><div class="taskname">{{ task[1] }}</div><div class="muted">Task #{{ task[0] }}</div></td>
+<td>{{ task[4] }}</td><td>{{ task[5] }}</td><td>{{ task[3] or '—' }}</td>
+<td>{% if task[2] == 1 %}<span class="pill done">Completed</span>{% else %}<span class="pill pending">Pending</span>{% endif %}</td>
+<td>
+<div class="actions">
+<form action="{{ url_for('delete', task_id=task[0]) }}" method="POST" onsubmit="return confirm('Delete this task?')"><button class="delete" type="submit">Delete</button></form>
+</div>
+<form class="editbox" action="{{ url_for('update', task_id=task[0]) }}" method="POST">
+<input name="task" value="{{ task[1] }}" aria-label="Task description" required>
+<input type="date" name="due_date" value="{{ task[3] or '' }}" aria-label="Due date">
+<select name="priority" aria-label="Priority">{% for p in priorities %}<option value="{{ p }}" {% if task[4] == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+<select name="category" aria-label="Category">{% for c in categories %}<option value="{{ c }}" {% if task[5] == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+<button class="save" type="submit">Save</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty">No tasks available. Add a task from the dashboard first.</div>{% endif %}
+</section>
+</main>
+</body>
+</html>

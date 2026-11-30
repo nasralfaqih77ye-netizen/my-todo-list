@@ -1,4 +1,10 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .vscode/
-tasks.db
+.venv/
+venv/
+env/
+.env
+*.db
+instance/
+.pytest_cache/

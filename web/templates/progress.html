@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Progress | My To-Do List</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#1e293b;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#0f766e,#164e63);color:white;padding:34px 6%}
+header h1{margin:0;font-size:30px}header p{color:#ccfbf1;margin:9px 0 0}
+header a{display:inline-block;margin-top:18px;color:#fff;text-decoration:none;border:1px solid #99f6e4;padding:9px 13px;border-radius:7px}
+main{max-width:1100px;margin:32px auto;padding:0 20px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.card,.section{background:white;padding:22px;border-radius:14px;box-shadow:0 5px 20px #0f172a0b}
+.card small{color:#64748b;font-weight:bold;letter-spacing:.06em}.number{font-size:36px;font-weight:bold;margin-top:12px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+.section h2{font-size:19px;margin:0 0 18px}
+.track{height:13px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin:16px 0}
+.fill{height:100%;background:#0d9488;border-radius:20px}
+.legend{display:flex;justify-content:space-between;color:#64748b;font-size:13px}
+.task{padding:12px 0;border-bottom:1px solid #eef2f7}.task:last-child{border:0}
+.task strong{display:block}.task span{color:#64748b;font-size:13px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#dcfce7;color:#166534;font-size:12px;margin-top:7px}
+.pending .status{background:#fef3c7;color:#92400e}
+.empty{color:#94a3b8;padding:15px 0}
+@media(max-width:700px){.cards,.layout{grid-template-columns:1fr}header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><h1>Task Progress Overview</h1><p>Track productivity and monitor your daily accomplishments</p><a href="{{ url_for('home') }}">← Back to Dashboard</a></header>
+<nav style="background:#164e63;padding:13px 5%;display:flex;gap:18px;flex-wrap:wrap">{% for label, endpoint in navigation_pages %}<a style="color:white;text-decoration:none" href="{{ url_for(endpoint) }}">{{ label }}</a>{% endfor %}</nav>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div style="max-width:1100px;margin:12px auto;padding:12px 20px;background:{{ '#dcfce7' if category == 'success' else '#fee2e2' }};color:{{ '#166534' if category == 'success' else '#991b1b' }};border-radius:8px">{{ message }}</div>{% endfor %}{% endwith %}
+<main>
+<section class="cards">
+<div class="card"><small>TOTAL TASKS</small><div class="number">{{ tasks|length }}</div></div>
+<div class="card"><small>COMPLETED TASKS</small><div class="number">{{ completed_tasks|length }}</div></div>
+<div class="card"><small>PENDING TASKS</small><div class="number">{{ pending_tasks|length }}</div></div>
+</section>
+<section class="section" style="margin-top:20px">
+<h2>Overall Completion</h2>
+<div style="font-size:34px;font-weight:bold;color:#0f766e">{{ completion_rate }}%</div>
+<div class="track"><div class="fill" style="width:{{ completion_rate }}%"></div></div>
+<div class="legend"><span>Progress</span><span>{{ completed_tasks|length }} of {{ tasks|length }} tasks completed</span></div>
+</section>
+<section class="layout">
+<div class="section"><h2>Completed Tasks</h2>
+{% for task in completed_tasks %}<div class="task"><strong>{{ task[1] }}</strong><span>{{ task[5] }} · {{ task[4] }}</span><br><span class="status">Completed</span></div>{% else %}<div class="empty">No completed tasks yet.</div>{% endfor %}
+</div>
+<div class="section"><h2>Pending Tasks</h2>
+{% for task in pending_tasks %}<div class="task pending"><strong>{{ task[1] }}</strong><span>{{ task[5] }} · {{ task[4] }}</span><br><span class="status">Pending</span></div>{% else %}<div class="empty">No pending tasks.</div>{% endfor %}
+</div>
+</section>
+</main>
+</body></html>

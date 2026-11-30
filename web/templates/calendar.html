@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Calendar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f9ff;color:#0f2942;font-family:Arial,sans-serif}
+header{background:#075985;color:#fff;padding:34px 6%}header h1{margin:0;font-size:30px}header p{color:#bae6fd;margin:8px 0 0}
+header a{display:inline-block;margin-top:18px;color:white;text-decoration:none;border:1px solid #7dd3fc;padding:9px 14px;border-radius:8px}
+main{max-width:1050px;margin:32px auto;padding:0 20px}
+.summary{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}.summary div{background:#fff;padding:17px 22px;border-radius:12px;box-shadow:0 5px 18px #0c4a6e0c;min-width:170px}.summary strong{font-size:27px;display:block}.summary span{color:#64748b;font-size:12px}
+.panel{background:#fff;padding:24px;border-radius:15px;box-shadow:0 5px 18px #0c4a6e0c}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.month h2{margin:0;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.dayname{text-align:center;color:#64748b;font-size:12px;font-weight:bold;padding:8px 0}
+.day{min-height:100px;border:1px solid #e2e8f0;border-radius:9px;padding:8px;background:#fbfdff}
+.daynum{font-size:13px;font-weight:bold;color:#334155}.event{margin-top:8px;background:#e0f2fe;color:#075985;padding:6px;border-radius:6px;font-size:11px;overflow-wrap:anywhere}
+.event.done{background:#dcfce7;color:#166534}
+.list{margin-top:22px}.list h2{font-size:19px}.item{display:flex;justify-content:space-between;gap:15px;padding:13px 0;border-bottom:1px solid #edf2f7}.item:last-child{border:0}.item small{color:#64748b}.badge{font-size:12px;color:#075985;background:#e0f2fe;padding:6px 9px;border-radius:20px;white-space:nowrap}
+.empty{padding:20px;color:#64748b;background:#f8fafc;border-radius:9px}
+@media(max-width:650px){.grid{gap:3px}.day{min-height:70px;padding:4px}.event{font-size:9px;padding:3px}.dayname{font-size:10px}.month h2{font-size:17px}}
+</style></head>
+<body>
+<header><h1>Task Calendar</h1><p>Plan deadlines and keep your schedule organized</p><a href="{{ url_for('home') }}">← Back to Dashboard</a></header>
+<nav style="background:#075985;padding:13px 5%;display:flex;gap:18px;flex-wrap:wrap">{% for label, endpoint in navigation_pages %}<a style="color:white;text-decoration:none" href="{{ url_for(endpoint) }}">{{ label }}</a>{% endfor %}</nav>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div style="max-width:1050px;margin:12px auto;padding:12px 20px;background:{{ '#dcfce7' if category == 'success' else '#fee2e2' }};color:{{ '#166534' if category == 'success' else '#991b1b' }};border-radius:8px">{{ message }}</div>{% endfor %}{% endwith %}
+<main>
+<div class="summary"><div><span>ALL TASKS</span><strong>{{ tasks|length }}</strong></div><div><span>TASKS WITH DUE DATES</span><strong>{{ dated_tasks|length }}</strong></div><div><span>WITHOUT DUE DATES</span><strong>{{ tasks|length - dated_tasks|length }}</strong></div></div>
+<section class="panel">
+<div class="month"><h2>{{ calendar_month_name }} {{ calendar_year }} · Schedule</h2><span class="badge">Due date planner</span></div>
+<div class="grid">
+{% for d in ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] %}<div class="dayname">{{ d }}</div>{% endfor %}
+{% for week in month_weeks %}
+{% for n in week %}
+<div class="day">{% if n %}<div class="daynum">{{ n }}</div>
+{% set date_key = '%04d-%02d-%02d'|format(calendar_year, calendar_month, n) %}
+{% for task in dated_tasks if task[3] == date_key %}
+<div class="event {{ 'done' if task[2] == 1 else '' }}">{{ task[1] }}</div>
+{% endfor %}{% endif %}
+</div>
+{% endfor %}
+{% endfor %}
+</div>
+<div class="list"><h2>Upcoming Task Deadlines</h2>
+{% for task in dated_tasks|sort(attribute=3) %}
+<div class="item"><div><strong>{{ task[1] }}</strong><br><small>{{ task[5] }} · {{ task[4] }} priority</small></div><span class="badge">{{ task[3] }}</span></div>
+{% else %}<div class="empty">No due dates have been added yet. You can add due dates from the main dashboard.</div>{% endfor %}
+</div>
+</section></main></body></html>
