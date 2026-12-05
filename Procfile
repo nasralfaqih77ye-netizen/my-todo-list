@@ -1,1 +1,1 @@
-web: gunicorn web.app:app
+web: gunicorn --bind 0.0.0.0:$PORT web.app:app

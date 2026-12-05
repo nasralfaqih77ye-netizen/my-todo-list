@@ -3,7 +3,7 @@ services:
     name: my-todo-list
     runtime: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn web.app:app
+    startCommand: gunicorn --bind 0.0.0.0:$PORT web.app:app
     healthCheckPath: /
     envVars:
       - key: SECRET_KEY
