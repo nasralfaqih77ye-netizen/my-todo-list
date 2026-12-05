@@ -4,6 +4,8 @@ import os
 import secrets
 from datetime import date, datetime
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 from database import (
     create_table, get_tasks, add_task, update_task, delete_task,
@@ -19,7 +21,15 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=bool(os.environ.get("DATABASE_URL")),
+    PERMANENT_SESSION_LIFETIME=__import__("datetime").timedelta(hours=8),
     MAX_CONTENT_LENGTH=16 * 1024,
+)
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    default_limits=[],
+    storage_uri="memory://",
+    strategy="fixed-window",
 )
 create_table()
 
@@ -154,6 +164,7 @@ def calendar_view():
 
 
 @app.route("/add", methods=["POST"])
+@limiter.limit("10 per minute")
 def add():
     values, error = validated_task_form()
     if error:
@@ -165,6 +176,7 @@ def add():
 
 
 @app.route("/update/<int:task_id>", methods=["POST"])
+@limiter.limit("20 per minute")
 def update(task_id):
     if not task_exists(task_id):
         flash("Task not found.", "error")
@@ -181,6 +193,7 @@ def update(task_id):
 
 
 @app.route("/delete/<int:task_id>", methods=["POST"])
+@limiter.limit("10 per minute")
 def delete(task_id):
     if not task_exists(task_id):
         flash("Task not found.", "error")
@@ -191,6 +204,7 @@ def delete(task_id):
 
 
 @app.route("/complete/<int:task_id>", methods=["POST"])
+@limiter.limit("30 per minute")
 def complete(task_id):
     if not task_exists(task_id):
         flash("Task not found.", "error")
@@ -201,6 +215,7 @@ def complete(task_id):
 
 
 @app.route("/reopen/<int:task_id>", methods=["POST"])
+@limiter.limit("30 per minute")
 def reopen(task_id):
     if not task_exists(task_id):
         flash("Task not found.", "error")
