@@ -55,9 +55,10 @@ input,select{min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:7px;
 <td>{% if task[2] == 1 %}<span class="pill done">Completed</span>{% else %}<span class="pill pending">Pending</span>{% endif %}</td>
 <td>
 <div class="actions">
-<form action="{{ url_for('delete', task_id=task[0]) }}" method="POST" onsubmit="return confirm('Delete this task?')"><button class="delete" type="submit">Delete</button></form>
+<form action="{{ url_for('delete', task_id=task[0]) }}" method="POST" onsubmit="return confirm('Delete this task?')"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><button class="delete" type="submit">Delete</button></form>
 </div>
 <form class="editbox" action="{{ url_for('update', task_id=task[0]) }}" method="POST">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 <input name="task" value="{{ task[1] }}" aria-label="Task description" required>
 <input type="date" name="due_date" value="{{ task[3] or '' }}" aria-label="Due date">
 <select name="priority" aria-label="Priority">{% for p in priorities %}<option value="{{ p }}" {% if task[4] == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>

@@ -1,7 +1,9 @@
 import calendar as calendar_module
+import hmac
 import os
+import secrets
 from datetime import date, datetime
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
 from database import (
     create_table, get_tasks, add_task, update_task, delete_task,
@@ -9,11 +11,48 @@ from database import (
 )
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "local-development-key-change-before-deployment")
+_secret_key = os.environ.get("SECRET_KEY")
+if not _secret_key and os.environ.get("DATABASE_URL"):
+    raise RuntimeError("SECRET_KEY must be configured when using the production database.")
+app.config.update(
+    SECRET_KEY=_secret_key or "local-development-key-change-before-deployment",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("DATABASE_URL")),
+    MAX_CONTENT_LENGTH=16 * 1024,
+)
 create_table()
 
 PRIORITIES = ["Low", "Medium", "High"]
 CATEGORIES = ["Programming", "University", "AI", "Personal", "Other"]
+
+
+@app.before_request
+def protect_post_requests():
+    if request.method == "POST":
+        expected = session.get("_csrf_token")
+        supplied = request.form.get("_csrf_token", "")
+        if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+            abort(400, description="Invalid or missing CSRF token.")
+
+
+@app.context_processor
+def inject_csrf_token():
+    if "_csrf_token" not in session:
+        session["_csrf_token"] = secrets.token_urlsafe(32)
+    return {"csrf_token": session["_csrf_token"]}
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'")
+    if request.is_secure or os.environ.get("DATABASE_URL"):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 
 def validated_task_form():

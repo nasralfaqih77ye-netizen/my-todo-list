@@ -195,6 +195,7 @@
             action="{{ url_for('add') }}"
             method="POST"
         >
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
             <div class="form-grid">
 
@@ -330,6 +331,7 @@
                                 action="{{ url_for('complete', task_id=task[0]) }}"
                                 method="POST"
                             >
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
                                 <button
                                     type="submit"
@@ -342,6 +344,7 @@
 
                         {% else %}
                             <form action="{{ url_for('reopen', task_id=task[0]) }}" method="POST">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="update-button">Reopen</button>
                             </form>
                         {% endif %}
@@ -352,6 +355,7 @@
                             method="POST"
                             onsubmit="return confirm('Are you sure you want to delete this task?')"
                         >
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
                             <button
                                 type="submit"
@@ -372,6 +376,7 @@
                         method="POST"
                         class="update-form"
                     >
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
                         <input
                             type="text"
